@@ -4,7 +4,7 @@
 // frozen, seeded frame for screenshots and sets window.__shotReady.
 
 import { THEMES, ANAGRAMS, seededShuffle } from './words.js';
-import { COLS, ROWS, CELL, createWyrm, setDirection, spawnField, seedDecor, stepWyrm, drawWyrm, drawTiles, TILE_GOLD, TILE_NEXT, TILE_THORN, TILE_DECOY } from './serpent.js';
+import { COLS, ROWS, CELL, createWyrm, setDirection, spawnField, seedDecor, stepWyrm, drawWyrm, drawTiles, drawGroundDressing, TILE_GOLD, TILE_NEXT, TILE_THORN, TILE_DECOY } from './serpent.js';
 import { SHOP_ITEMS, createInventory, buyItem, consumeShield } from './shop.js';
 import { createBonusRound, clickBonusTile, undoBonusTile, tickBonus, placedWord, BONUS_REWARD } from './bonus.js';
 
@@ -140,6 +140,7 @@ function drawBoard() {
   ctx.fillStyle = t.bg; ctx.fillRect(0, 0, COLS * CELL, ROWS * CELL);
   ctx.fillStyle = t.ground;
   for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if ((x + y) % 2 === 0) ctx.fillRect(x * CELL, y * CELL, CELL, CELL);
+  drawGroundDressing(ctx, t);
   ctx.font = '17px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   if (state.wyrm) for (const d of state.wyrm.decor) ctx.fillText(d.glyph, d.x * CELL + CELL / 2, d.y * CELL + CELL / 2);
   if (state.wyrm) {
@@ -159,15 +160,15 @@ function onEatEvent(ev) {
     const base = ev.type === 'gold' ? 60 : 40;
     const gained = base * state.combo;
     state.score += gained;
-    if (ev.type === 'gold') { state.coins += 8; setFeedback(`★ Golden ${ev.tile.letter}! +8 coins 🪙 and +${gained} points!`); beep(880, 120); }
-    else { setFeedback(`✔ Correct! ${ev.tile.letter} joins the wyrm. +${gained} points.`); beep(620, 80); }
+    if (ev.type === 'gold') { state.coins += 8; setFeedback(`★ GOLDEN ${ev.tile.letter}! It joins the wyrm's back, pays +8 coins 🪙 and scores +${gained}. Next: ${word[eatenCount()] || '—'}!`); beep(880, 120); }
+    else { setFeedback(`✔ Correct! ${ev.tile.letter} is now spelled on the wyrm's back (+${gained} points). Next letter: ${word[eatenCount()] || 'word complete'}!`); beep(620, 80); }
     addPopup(ev.tile.x, ev.tile.y, `+${gained} ×${state.combo}`);
     if (state.combo >= 3) showBanner(`COMBO ×${state.combo} — keep it alive!`);
     if (eatenCount() >= word.length) return wordComplete();
     spawnField(state.wyrm, word, eatenCount(), 0.35);
   } else if (ev.type === 'thorn') {
     if (consumeShield(state)) { setFeedback(`🛡️ Shield blocked the thorn ${ev.tile.letter}! No heart lost.`); beep(300, 120); }
-    else { state.hearts -= 1; state.combo = 1; state.comboTimer = 0; setFeedback(`✕ THORN! ${ev.tile.letter} was wrong — you lose a heart!`); beep(160, 200); }
+    else { state.hearts -= 1; state.combo = 1; state.comboTimer = 0; setFeedback(`✕ THORN! ${ev.tile.letter} is not the next letter — you lose a heart and your combo resets. You needed ${word[eatenCount()]}!`); beep(160, 200); }
     spawnField(state.wyrm, word, eatenCount(), 0.35);
     if (state.hearts <= 0) return gameOver();
   } else if (ev.type === 'decoy') {

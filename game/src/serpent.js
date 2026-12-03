@@ -135,6 +135,34 @@ export function drawWyrm(ctx, wyrm, theme) {
   ctx.fill();
 }
 
+/** Decorative ground dressing: tiny tufts and speckles so the board reads as a living garden, not a bare grid. Deterministic from cell position. */
+export function drawGroundDressing(ctx, theme) {
+  ctx.save();
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      const h = (x * 31 + y * 57) % 11;
+      const cx = x * CELL + CELL / 2, cy = y * CELL + CELL / 2;
+      if (h === 0) {
+        ctx.strokeStyle = theme.accent; ctx.globalAlpha = 0.35; ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx - 5, cy + 6); ctx.lineTo(cx - 3, cy - 4);
+        ctx.moveTo(cx, cy + 6); ctx.lineTo(cx + 1, cy - 6);
+        ctx.moveTo(cx + 5, cy + 6); ctx.lineTo(cx + 6, cy - 3);
+        ctx.stroke();
+      } else if (h === 5) {
+        ctx.fillStyle = theme.accent; ctx.globalAlpha = 0.22;
+        ctx.beginPath(); ctx.arc(cx + 6, cy - 5, 3, 0, 7); ctx.fill();
+      }
+    }
+  }
+  ctx.restore();
+  // A soft inner border frames the playfield.
+  ctx.save();
+  ctx.strokeStyle = theme.accent; ctx.globalAlpha = 0.5; ctx.lineWidth = 3;
+  ctx.strokeRect(2, 2, COLS * CELL - 4, ROWS * CELL - 4);
+  ctx.restore();
+}
+
 export function drawTiles(ctx, wyrm, theme, beaconOn, neededPos) {
   for (const t of wyrm.tiles) {
     const x = t.x * CELL, y = t.y * CELL;
@@ -143,6 +171,11 @@ export function drawTiles(ctx, wyrm, theme, beaconOn, neededPos) {
     else if (t.kind === TILE_DECOY) { ctx.fillStyle = '#cfd8dc'; ctx.strokeStyle = '#607d8b'; }
     else { ctx.fillStyle = theme.tile; ctx.strokeStyle = theme.accent; }
     ctx.lineWidth = 2;
+    // The needed letter gets a glowing halo so the player's goal is never ambiguous.
+    if (t.kind === TILE_NEXT || t.kind === TILE_GOLD) {
+      ctx.save(); ctx.shadowColor = t.kind === TILE_GOLD ? '#ffd21f' : theme.accent; ctx.shadowBlur = 14;
+      roundRect(ctx, x + 3, y + 3, CELL - 6, CELL - 6, 7); ctx.fill(); ctx.restore();
+    }
     roundRect(ctx, x + 3, y + 3, CELL - 6, CELL - 6, 7); ctx.fill(); ctx.stroke();
     ctx.fillStyle = t.kind === TILE_THORN ? '#ffb3b3' : '#1c2b1a';
     ctx.font = 'bold 16px system-ui, sans-serif';
