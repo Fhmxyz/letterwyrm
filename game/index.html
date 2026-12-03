@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LETTERWYRM — Spell by Steering</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div id="wrap">
+  <header class="top">
+    <h1 class="logo">LETTER<span>WYRM</span> 🐉</h1>
+    <div class="tagline">Spell by steering: your serpent IS the word — every letter you eat grows on its back!</div>
+  </header>
+
+  <div id="hud">
+    <div class="hud-box"><small>LEVEL</small><span id="hud-level">1 — Orchard</span></div>
+    <div class="hud-box"><small>TARGET WORD</small><div id="word-slots"></div></div>
+    <div class="hud-box"><small>WORDS</small><span id="hud-words">0 / 3</span></div>
+    <div class="hud-box"><small>SCORE</small><span id="hud-score">0</span></div>
+    <div class="hud-box"><small>COINS 🪙</small><span id="hud-coins">0</span></div>
+    <div class="hud-box"><small>HEARTS</small><span id="hud-hearts">❤️❤️❤️</span></div>
+    <div class="hud-box" id="combo-wrap"><small>COMBO</small><span id="hud-combo">×1</span>
+      <div id="combo-bar-outer"><div id="combo-bar"></div></div></div>
+    <div class="hud-box"><small>ITEMS</small><span id="hud-items">—</span></div>
+  </div>
+
+  <div id="stage-row">
+    <div id="board-box">
+      <canvas id="board" width="768" height="512" aria-label="Letterwyrm garden board"></canvas>
+      <div id="banner" class="hidden" style="display:none"></div>
+      <div id="popup-layer"></div>
+    </div>
+    <div id="side">
+      <div class="panel">
+        <h2>🎯 Next letter</h2>
+        <p id="next-letter-line" class="big">Eat: A</p>
+        <p id="feedback-line">Steer the wyrm onto the glowing letter. Gold letters pay coins!</p>
+      </div>
+      <div class="panel">
+        <h2>🎮 Steer the wyrm</h2>
+        <div id="controls">
+          <span></span><button data-dir="up" aria-label="Up">▲</button><span></span>
+          <button data-dir="left" aria-label="Left">◀</button><button data-dir="down" aria-label="Down">▼</button><button data-dir="right" aria-label="Right">▶</button>
+        </div>
+        <p class="center">Keys: <span class="kbd">↑↓←→</span> or <span class="kbd">WASD</span> · Pause <span class="kbd">P</span></p>
+        <p class="center"><button class="btn" id="btn-pause">⏸ Pause</button> <button class="btn" id="btn-restart">↻ Restart</button> <button class="btn gold" id="btn-howto">? How to Play</button></p>
+      </div>
+      <div class="panel">
+        <h2>✨ The twist</h2>
+        <p>You don't type the word — you <b>drive</b> it. Correct letters grow the wyrm and spell the word along its back. <b>✕ THORN</b> letters look tempting but cost a heart. Chain quick eats to raise your <b>COMBO ×5</b>!</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="overlay-howto"><div class="card">
+  <h2>📖 How to Play — LETTERWYRM</h2>
+  <h3>The twist</h3>
+  <p>Your serpent <b>is</b> the spelling. Steer the wyrm to eat the <b>next letter</b> of the target word (glowing slot in the HUD). Each correct letter joins the wyrm's body, so the word grows along its back, segment by segment.</p>
+  <h3>Rules</h3>
+  <ul>
+    <li>🎯 Eat letters <b>in order</b> to finish the target word. Finish the level's word quota to advance.</li>
+    <li>✕ <b>THORN letters</b> (dark red, marked ✕) are wrong letters — eating one costs <b>1 heart</b>. A Shield blocks one thorn hit.</li>
+    <li>★ <b>Golden letters</b> are the needed letter in gold — eat one to earn <b>coins 🪙</b>.</li>
+    <li>⚡ <b>Combo:</b> eat correct letters quickly to raise COMBO ×1 → ×5. The bar drains — keep eating to keep it alive! Score is multiplied by your combo.</li>
+    <li>🧱 Walls and your own tail cost a heart. You start with 3 hearts ❤️❤️❤️.</li>
+    <li>🛒 Between levels: an <b>Anagram Sprint</b> bonus round, then a <b>Shop</b> — spend coins on Shield, Slow Charm, Beacon and Extra Heart.</li>
+    <li>🏆 Clear all 5 levels — Orchard, Ocean, Space, Jungle, Library — to win!</li>
+  </ul>
+  <h3>Controls</h3>
+  <p><span class="kbd">↑</span><span class="kbd">↓</span><span class="kbd">←</span><span class="kbd">→</span> or <span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span> to steer · on-screen arrow buttons with the mouse · <span class="kbd">P</span> pause · buttons to restart.</p>
+  <p class="center"><button class="btn gold" id="btn-start">▶ Start Playing</button></p>
+</div></div>
+
+<div class="overlay hidden" id="overlay-level"><div class="card center">
+  <h2 id="level-title">LEVEL 1 — Orchard</h2>
+  <p id="level-desc" class="big">Spell 3 words to advance.</p>
+  <p id="level-flavour">The garden is ripe. Watch out for thorns among the fruit letters!</p>
+  <p><button class="btn gold" id="btn-level-go">▶ Go!</button></p>
+</div></div>
+
+<div class="overlay hidden" id="overlay-bonus"><div class="card">
+  <h2>⚡ Anagram Sprint — Bonus Round!</h2>
+  <p id="bonus-meta">Unscramble the themed word before the timer ends to earn <b>25 coins 🪙</b>!</p>
+  <p><b>Hint:</b> <span id="bonus-hint"></span></p>
+  <div id="bonus-timer-outer"><div id="bonus-timer"></div></div>
+  <p class="big">Time left: <span id="bonus-time">30</span>s</p>
+  <div class="placed-row" id="bonus-placed"></div>
+  <div class="letter-tiles" id="bonus-tiles"></div>
+  <p id="bonus-feedback"></p>
+  <p><button class="btn" id="btn-bonus-undo">⌫ Undo</button> <button class="btn" id="btn-bonus-skip">Skip ⏭</button></p>
+</div></div>
+
+<div class="overlay hidden" id="overlay-shop"><div class="card">
+  <h2>🛒 Wyrm Shop</h2>
+  <p id="shop-summary" class="big"></p>
+  <p class="big">Your coins: <span id="shop-coins">0</span> 🪙</p>
+  <div id="shop-items"></div>
+  <p id="shop-feedback"></p>
+  <p class="center"><button class="btn gold" id="btn-shop-next">▶ Next Level</button></p>
+</div></div>
+
+<div class="overlay hidden" id="overlay-end"><div class="card center">
+  <h2 id="end-title">Level Complete!</h2>
+  <p id="end-body" class="big"></p>
+  <p><button class="btn gold" id="btn-end-next">▶ Continue</button></p>
+</div></div>
+
+<p id="status" role="status" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
